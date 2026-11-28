@@ -16,7 +16,6 @@ class RecoveryStatus(str, Enum):
     LOST = "lost"
     PARTIALLY_RECOVERED = "partially_recovered"
     FOUND = "found"
-    UNDER_INVESTIGATION = "under_investigation"
 
 
 class MediaCreate(BaseModel):

@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from sqlalchemy import (
-    Boolean,
+    String,
     Text,
     DateTime,
     ForeignKey,
@@ -25,9 +25,16 @@ class RecoveryAttempt(Base):
         nullable=False,
     )
 
-    success: Mapped[bool] = mapped_column(
-        Boolean,
-        default=False,
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey(
+            "users.id",
+            ondelete="CASCADE"
+        ),
+        nullable=False,
+    )
+
+    outcome: Mapped[str] = mapped_column(
+        String(20),
         nullable=False,
     )
 
@@ -44,3 +51,5 @@ class RecoveryAttempt(Base):
     media: Mapped["MediaEntry"] = relationship(
         back_populates="recovery_attempts",
     )
+
+    user: Mapped["User"] = relationship()

@@ -3,7 +3,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import MediaEntry, MediaCollection
+from ..models import MediaEntry, MediaCollection, User
+from ..security import get_current_user
 from ..schemas import (
     MediaCreate,
     MediaUpdate,
@@ -24,6 +25,7 @@ router = APIRouter(
 def create_media(
     data: MediaCreate,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     # Check whether the collection exists
     if data.collection_id is not None:
@@ -91,6 +93,7 @@ def update_media(
     media_id: int,
     data: MediaUpdate,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     entry = db.get(MediaEntry, media_id)
 
@@ -140,6 +143,7 @@ def update_media(
 def delete_media(
     media_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     entry = db.get(MediaEntry, media_id)
 

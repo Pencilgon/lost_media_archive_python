@@ -4,7 +4,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import MediaCollection, MediaEntry
+from ..models import MediaCollection, MediaEntry, User
+from ..security import get_current_user
 from ..schemas import (
     CollectionCreate,
     CollectionUpdate,
@@ -26,6 +27,7 @@ router = APIRouter(
 def create_collection(
     data: CollectionCreate,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     collection = MediaCollection(**data.model_dump())
 
@@ -83,6 +85,7 @@ def update_collection(
     collection_id: int,
     data: CollectionUpdate,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     collection = db.get(MediaCollection, collection_id)
 
@@ -120,6 +123,7 @@ def update_collection(
 def delete_collection(
     collection_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     collection = db.get(MediaCollection, collection_id)
 

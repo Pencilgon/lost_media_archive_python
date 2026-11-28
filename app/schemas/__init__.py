@@ -15,4 +15,14 @@ from .collection import (
 from .recovery_attempt import (
     RecoveryAttemptCreate,
     RecoveryAttemptResponse,
+    RecoveryOutcome,
+)
+
+from .auth import (
+    UserLogin,
+    UserSignup,
+    UserResponse,
+    UsernameUpdate,
+    PasswordUpdate,
+    TokenResponse
 )
