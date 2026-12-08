@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -9,6 +9,8 @@ from ..schemas import (
     MediaCreate,
     MediaUpdate,
     MediaResponse,
+    MediaType,
+    RecoveryStatus,
 )
 
 router = APIRouter(
@@ -59,9 +61,29 @@ def create_media(
     response_model=list[MediaResponse],
 )
 def get_media(
+    search: str | None = Query(default=None),
+    media_type: MediaType | None = Query(default=None),
+    recovery_status: RecoveryStatus | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
-    statement = select(MediaEntry).order_by(MediaEntry.id)
+    statement = select(MediaEntry)
+
+    if search:
+        statement = statement.where(
+            MediaEntry.title.ilike(f"%{search.strip()}%")
+        )
+
+    if media_type:
+        statement = statement.where(
+            MediaEntry.media_type == media_type
+        )
+
+    if recovery_status:
+        statement = statement.where(
+            MediaEntry.recovery_status == recovery_status
+        )
+
+    statement = statement.order_by(MediaEntry.id)
 
     return list(db.scalars(statement).all())
 

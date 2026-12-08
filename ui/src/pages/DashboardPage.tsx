@@ -84,6 +84,13 @@ export default function DashboardPage() {
 
     const statistics = [
         {
+            label: "Collections",
+            value: collections.length,
+            icon: FolderOpen,
+            color: "text-[#6FC3CE]",
+            background: "bg-[#2B6771]/20",
+        },
+        {
             label: "Total Media",
             value: media.length,
             icon: Archive,
@@ -157,7 +164,7 @@ export default function DashboardPage() {
                     </span>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
                     {statistics.map((stat) => {
                         const Icon = stat.icon;
 
@@ -223,16 +230,16 @@ export default function DashboardPage() {
                 <div className="mt-5">
                     {collections.length > 0 ? (
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            {collections.map((collection) => {
+                            {collections.slice(0, 6).map((collection) => {
                                 const collectionMediaCount = media.filter(
-                                    (item) =>
-                                        item.collection_id === collection.id
+                                    (item) => item.collection_id === collection.id
                                 ).length;
 
                                 return (
-                                    <div
+                                    <Link
                                         key={collection.id}
-                                        className="rounded-lg border border-white/5 bg-[#101719] p-4 transition hover:border-[#2B6771]/50"
+                                        to={`/collections/${collection.id}`}
+                                        className="flex h-full min-h-[170px] flex-col rounded-lg border border-white/5 bg-[#101719] p-4 transition hover:border-[#2B6771]/50 hover:bg-[#152124]"
                                     >
                                         <div className="flex items-start justify-between gap-3">
                                             <h3 className="font-medium text-[#E5EEEE]">
@@ -245,12 +252,12 @@ export default function DashboardPage() {
                                             />
                                         </div>
 
-                                        <p className="mt-2 line-clamp-2 text-sm text-gray-500">
+                                        <p className="mt-2 min-h-[2.5rem] line-clamp-2 text-sm text-gray-500">
                                             {collection.description ||
                                                 "No description provided."}
                                         </p>
 
-                                        <div className="mt-4 border-t border-white/5 pt-3">
+                                        <div className="mt-auto border-t border-white/5 pt-3">
                                             <p className="text-xs text-gray-500">
                                                 {collectionMediaCount}{" "}
                                                 {collectionMediaCount === 1
@@ -258,7 +265,7 @@ export default function DashboardPage() {
                                                     : "media entries"}
                                             </p>
                                         </div>
-                                    </div>
+                                    </Link>
                                 );
                             })}
                         </div>
@@ -285,11 +292,7 @@ export default function DashboardPage() {
 
                 <div className="mt-4 border-t border-white/5 pt-4">
                     <p className="text-xs text-gray-500">
-                        {collections.length}{" "}
-                        {collections.length === 1
-                            ? "collection"
-                            : "collections"}{" "}
-                        in total
+                        Showing {Math.min(collections.length, 6)} of {collections.length} collections
                     </p>
                 </div>
             </section>

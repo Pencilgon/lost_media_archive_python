@@ -3,10 +3,13 @@ import type {
     Media,
     MediaCreate,
     MediaUpdate,
+    MediaFilters
 } from "../types/media";
 
-export async function getMedia(): Promise<Media[]> {
-    const response = await api.get<Media[]>("/media");
+export async function getMedia(filters?: MediaFilters): Promise<Media[]> {
+    const response = await api.get<Media[]>("/media", {
+        params: filters,
+    });
     return response.data;
 }
 

@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { Pencil, Trash2 } from "lucide-react";
+
 import {
     deleteCollection,
     getCollection,
@@ -195,43 +197,45 @@ export default function CollectionDetailsPage() {
                     </form>
                 ) : (
                     <>
-                        <div className="flex flex-wrap items-start justify-between gap-4">
-                            <div>
-                                <h1 className="text-3xl font-bold">
-                                    {collection.name}
-                                </h1>
-
-                                <p className="mt-3 text-gray-400">
-                                    {collection.description ||
-                                        "No description provided."}
-                                </p>
-
-                                <p className="mt-4 text-xs text-gray-500">
-                                    Created{" "}
-                                    {new Date(
-                                        collection.created_at
-                                    ).toLocaleDateString()}
-                                </p>
-                            </div>
+                        <div className="flex flex-wrap items-center justify-between gap-4">
+                            <h1 className="text-3xl font-bold">
+                                {collection.name}
+                            </h1>
 
                             {user && (
-                                <div className="flex gap-3">
+                                <div className="flex shrink-0 gap-2">
                                     <button
                                         onClick={() => setEditing(true)}
-                                        className="rounded-lg border border-[#304448] px-4 py-2 hover:bg-[#1B292D]"
+                                        className="inline-flex items-center gap-2 rounded-lg bg-[#2B6771] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#347C87]"
                                     >
+                                        <Pencil size={15} />
                                         Edit
                                     </button>
 
                                     <button
                                         onClick={handleDelete}
-                                        className="rounded-lg border border-red-500/40 px-4 py-2 text-red-400 hover:bg-red-500/10"
+                                        className="inline-flex items-center gap-2 rounded-lg border border-red-500/30 px-4 py-2 text-sm font-medium text-red-400 transition hover:bg-red-500/10"
                                     >
+                                        <Trash2 size={15} />
                                         Delete
                                     </button>
                                 </div>
                             )}
                         </div>
+
+                        <div className="my-5 border-t border-white/10" />
+
+                        <p className="text-gray-400">
+                            {collection.description ||
+                                "No description provided."}
+                        </p>
+
+                        <p className="mt-4 text-xs text-gray-500">
+                            Created{" "}
+                            {new Date(
+                                collection.created_at
+                            ).toLocaleDateString()}
+                        </p>
                     </>
                 )}
             </section>

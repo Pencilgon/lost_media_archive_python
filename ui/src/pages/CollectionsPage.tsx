@@ -166,27 +166,29 @@ export default function CollectionsPage() {
                         <Link
                             key={collection.id}
                             to={`/collections/${collection.id}`}
-                            className="rounded-xl border border-[#26383C] bg-[#131D20] p-6 transition hover:border-[#2B6771] hover:bg-[#172428]"
+                            className="flex h-full min-h-[220px] flex-col rounded-xl border border-[#26383C] bg-[#131D20] p-6 transition hover:border-[#2B6771] hover:bg-[#172428]"
                         >
                             <h2 className="text-xl font-semibold">
                                 {collection.name}
                             </h2>
 
-                            <p className="mt-3 min-h-12 text-sm text-gray-400">
+                            <p className="mt-3 h-[4.5rem] overflow-hidden text-sm leading-6 text-gray-400 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:3]">
                                 {collection.description ||
                                     "No description provided."}
                             </p>
 
-                            <p className="mt-5 text-xs text-gray-500">
-                                Created{" "}
-                                {new Date(
-                                    collection.created_at
-                                ).toLocaleDateString()}
-                            </p>
+                            <div className="mt-auto">
+                                <p className="mt-5 text-xs text-gray-500">
+                                    Created{" "}
+                                    {new Date(
+                                        collection.created_at
+                                    ).toLocaleDateString()}
+                                </p>
 
-                            <p className="mt-4 text-sm font-medium text-[#6FC3CE]">
-                                View collection →
-                            </p>
+                                <p className="mt-4 text-sm font-medium text-[#6FC3CE]">
+                                    View collection →
+                                </p>
+                            </div>
                         </Link>
                     ))}
                 </div>

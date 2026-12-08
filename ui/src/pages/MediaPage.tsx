@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import {
     Search,
@@ -83,23 +83,36 @@ export default function MediaPage() {
     });
 
     useEffect(() => {
-        loadMedia();
         loadCollections();
     }, []);
 
-    async function loadMedia() {
+    const loadMedia = useCallback(async () => {
         try {
             setLoading(true);
             setError(null);
 
-            const data = await getMedia();
+            const data = await getMedia({
+                search: search.trim() || undefined,
+                media_type: selectedType === "all" ? undefined : selectedType,
+                recovery_status:
+                    selectedStatus === "all" ? undefined : selectedStatus,
+            });
+
             setMedia(data);
         } catch {
             setError("Failed to load media archive. Please try again.");
         } finally {
             setLoading(false);
         }
-    }
+    }, [search, selectedType, selectedStatus]);
+
+    useEffect(() => {
+        const timeout = setTimeout(() => {
+            loadMedia();
+        }, 500);
+
+        return () => clearTimeout(timeout);
+    }, [loadMedia]);
 
     async function loadCollections() {
         try {
@@ -109,24 +122,6 @@ export default function MediaPage() {
             setFormError("Failed to load collections.");
         }
     }
-
-    const filteredMedia = useMemo(() => {
-        return media.filter((item) => {
-            const matchesSearch = item.title
-                .toLowerCase()
-                .includes(search.toLowerCase());
-
-            const matchesType =
-                selectedType === "all" ||
-                item.media_type === selectedType;
-
-            const matchesStatus =
-                selectedStatus === "all" ||
-                item.recovery_status === selectedStatus;
-
-            return matchesSearch && matchesType && matchesStatus;
-        });
-    }, [media, search, selectedType, selectedStatus]);
 
     function updateField<K extends keyof MediaCreate>(
         field: K,
@@ -169,9 +164,9 @@ export default function MediaPage() {
                 source_url: formData.source_url?.trim() || null,
             };
 
-            const newMedia = await createMedia(payload);
+            await createMedia(payload);
 
-            setMedia((previous) => [newMedia, ...previous]);
+            await loadMedia();
 
             closeModal();
         } catch {
@@ -179,29 +174,6 @@ export default function MediaPage() {
         } finally {
             setCreating(false);
         }
-    }
-
-    if (loading) {
-        return (
-            <div className="flex min-h-[60vh] items-center justify-center">
-                <p className="text-[#6FC3CE]">Loading media archive...</p>
-            </div>
-        );
-    }
-
-    if (error) {
-        return (
-            <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-6">
-                <p className="text-red-400">{error}</p>
-
-                <button
-                    onClick={loadMedia}
-                    className="mt-4 rounded-lg bg-[#2B6771] px-4 py-2 text-sm hover:bg-[#347C87]"
-                >
-                    Try again
-                </button>
-            </div>
-        );
     }
 
     return (
@@ -318,17 +290,33 @@ export default function MediaPage() {
                         Archive Entries
                     </h2>
 
-                    <p className="text-sm text-gray-500">
-                        {filteredMedia.length} results
-                    </p>
+                    <div className="flex items-center gap-3">
+                        {loading && (
+                            <span className="text-xs text-[#6FC3CE]">
+                                Searching...
+                            </span>
+                        )}
+
+                        <p className="text-sm text-gray-500">
+                            {media.length} results
+                        </p>
+                    </div>
                 </div>
 
-                {filteredMedia.length === 0 ? (
+                {error ? (
+                    <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-6">
+                        <p className="text-red-400">{error}</p>
+
+                        <button
+                            onClick={loadMedia}
+                            className="mt-4 rounded-lg bg-[#2B6771] px-4 py-2 text-sm hover:bg-[#347C87]"
+                        >
+                            Try again
+                        </button>
+                    </div>
+                ) : media.length === 0 && !loading ? (
                     <div className="rounded-xl border border-white/5 bg-[#131D20] py-16 text-center">
-                        <Archive
-                            size={36}
-                            className="mx-auto text-gray-600"
-                        />
+                        <Archive size={36} className="mx-auto text-gray-600" />
 
                         <h3 className="mt-4 font-semibold">
                             No media found
@@ -340,7 +328,7 @@ export default function MediaPage() {
                     </div>
                 ) : (
                     <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-                        {filteredMedia.map((item) => (
+                        {media.map((item) => (
                             <Link
                                 key={item.id}
                                 to={`/media/${item.id}`}

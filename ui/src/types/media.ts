@@ -41,3 +41,9 @@ export interface MediaUpdate {
     source_url?: string | null;
     collection_id?: number | null;
 }
+
+export interface MediaFilters {
+    search?: string;
+    media_type?: MediaType;
+    recovery_status?: RecoveryStatus;
+}
