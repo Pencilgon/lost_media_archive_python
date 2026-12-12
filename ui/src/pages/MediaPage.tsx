@@ -1,5 +1,5 @@
 import { useEffect, useCallback, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
     Search,
     Plus,
@@ -60,15 +60,24 @@ function getStatusColor(status: RecoveryStatus) {
 export default function MediaPage() {
     const { user } = useAuth();
 
+    // Read filters and pagination from URL
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    const search = searchParams.get("search") ?? "";
+
+    const selectedType = searchParams.get("media_type") ?? "all";
+
+    const selectedStatus = searchParams.get("recovery_status") ?? "all";
+
+    const page = Math.max(
+        1,
+        Number(searchParams.get("page")) || 1
+    );
+
     const [media, setMedia] = useState<Media[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    const [search, setSearch] = useState("");
-    const [selectedType, setSelectedType] = useState("all");
-    const [selectedStatus, setSelectedStatus] = useState("all");
-
-    const [page, setPage] = useState(1);
     const [total, setTotal] = useState(0);
 
     const totalPages = Math.ceil(total / PAGE_SIZE);
@@ -89,10 +98,36 @@ export default function MediaPage() {
         collection_id: null,
     });
 
+    // Update URL parameters without reloading the page
+    function updateFilters(updates: Record<string, string>) {
+        const params = new URLSearchParams(searchParams);
+
+        Object.entries(updates).forEach(([key, value]) => {
+            if (!value || value === "all") {
+                params.delete(key);
+            } else {
+                params.set(key, value);
+            }
+        });
+
+        setSearchParams(params, { replace: true });
+    }
+
+    // Load collections
     useEffect(() => {
+        async function loadCollections() {
+            try {
+                const data = await getCollections();
+                setCollections(data);
+            } catch {
+                setFormError("Failed to load collections.");
+            }
+        }
+
         loadCollections();
     }, []);
 
+    // Load media from API
     const loadMedia = useCallback(async () => {
         try {
             setLoading(true);
@@ -100,14 +135,17 @@ export default function MediaPage() {
 
             const data = await getMedia({
                 search: search.trim() || undefined,
+
                 media_type:
                     selectedType === "all"
                         ? undefined
                         : selectedType as MediaType,
+
                 recovery_status:
                     selectedStatus === "all"
                         ? undefined
                         : selectedStatus as RecoveryStatus,
+
                 page,
                 page_size: PAGE_SIZE,
             });
@@ -121,6 +159,7 @@ export default function MediaPage() {
         }
     }, [search, selectedType, selectedStatus, page]);
 
+    // Debounce API requests when filters change
     useEffect(() => {
         const timeout = setTimeout(() => {
             loadMedia();
@@ -129,15 +168,7 @@ export default function MediaPage() {
         return () => clearTimeout(timeout);
     }, [loadMedia]);
 
-    async function loadCollections() {
-        try {
-            const data = await getCollections();
-            setCollections(data);
-        } catch {
-            setFormError("Failed to load collections.");
-        }
-    }
-
+    // Update form fields
     function updateField<K extends keyof MediaCreate>(
         field: K,
         value: MediaCreate[K]
@@ -148,6 +179,7 @@ export default function MediaPage() {
         }));
     }
 
+    // Close and reset create modal
     function closeModal() {
         setShowCreateModal(false);
         setFormError(null);
@@ -163,6 +195,7 @@ export default function MediaPage() {
         });
     }
 
+    // Create media entry
     async function handleCreateMedia(
         event: React.FormEvent<HTMLFormElement>
     ) {
@@ -186,7 +219,7 @@ export default function MediaPage() {
             if (page === 1) {
                 await loadMedia();
             } else {
-                setPage(1);
+                updateFilters({ page: "" });
             }
         } catch {
             setFormError(
@@ -199,6 +232,7 @@ export default function MediaPage() {
 
     return (
         <div className="space-y-8">
+            {/* Header */}
             <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                     <h1 className="text-2xl font-bold">
@@ -228,6 +262,7 @@ export default function MediaPage() {
                 )}
             </section>
 
+            {/* Statistics */}
             <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <div className="rounded-xl border border-white/5 bg-[#131D20] p-5">
                     <p className="text-sm text-gray-400">Total Entries</p>
@@ -237,25 +272,35 @@ export default function MediaPage() {
                 <div className="rounded-xl border border-white/5 bg-[#131D20] p-5">
                     <p className="text-sm text-gray-400">Lost</p>
                     <p className="mt-2 text-2xl font-bold">
-                        {media.filter((item) => item.recovery_status === "lost").length}
+                        {media.filter(
+                            (item) => item.recovery_status === "lost"
+                        ).length}
                     </p>
                 </div>
 
                 <div className="rounded-xl border border-white/5 bg-[#131D20] p-5">
-                    <p className="text-sm text-gray-400">Partially Recovered</p>
+                    <p className="text-sm text-gray-400">
+                        Partially Recovered
+                    </p>
                     <p className="mt-2 text-2xl font-bold">
-                        {media.filter((item) => item.recovery_status === "partially_recovered").length}
+                        {media.filter(
+                            (item) =>
+                                item.recovery_status === "partially_recovered"
+                        ).length}
                     </p>
                 </div>
 
                 <div className="rounded-xl border border-white/5 bg-[#131D20] p-5">
                     <p className="text-sm text-gray-400">Found</p>
                     <p className="mt-2 text-2xl font-bold">
-                        {media.filter((item) => item.recovery_status === "found").length}
+                        {media.filter(
+                            (item) => item.recovery_status === "found"
+                        ).length}
                     </p>
                 </div>
             </section>
 
+            {/* Filters */}
             <section className="flex flex-col gap-4 rounded-xl border border-white/5 bg-[#131D20] p-5 lg:flex-row">
                 <div className="relative flex-1">
                     <Search
@@ -267,8 +312,10 @@ export default function MediaPage() {
                         type="text"
                         value={search}
                         onChange={(event) => {
-                            setSearch(event.target.value);
-                            setPage(1);
+                            updateFilters({
+                                search: event.target.value,
+                                page: "",
+                            });
                         }}
                         placeholder="Search media by title..."
                         className="w-full rounded-lg border border-white/10 bg-[#101719] py-3 pl-11 pr-4 text-sm outline-none transition placeholder:text-gray-600 focus:border-[#2B6771]"
@@ -278,8 +325,10 @@ export default function MediaPage() {
                 <select
                     value={selectedType}
                     onChange={(event) => {
-                        setSelectedType(event.target.value);
-                        setPage(1);
+                        updateFilters({
+                            media_type: event.target.value,
+                            page: "",
+                        });
                     }}
                     className="rounded-lg border border-white/10 bg-[#101719] px-4 py-3 text-sm text-gray-300 outline-none focus:border-[#2B6771]"
                 >
@@ -295,8 +344,10 @@ export default function MediaPage() {
                 <select
                     value={selectedStatus}
                     onChange={(event) => {
-                        setSelectedStatus(event.target.value);
-                        setPage(1);
+                        updateFilters({
+                            recovery_status: event.target.value,
+                            page: "",
+                        });
                     }}
                     className="rounded-lg border border-white/10 bg-[#101719] px-4 py-3 text-sm text-gray-300 outline-none focus:border-[#2B6771]"
                 >
@@ -310,6 +361,7 @@ export default function MediaPage() {
                 </select>
             </section>
 
+            {/* Archive Entries */}
             <section>
                 <div className="mb-5 flex items-center justify-between">
                     <h2 className="text-lg font-semibold">
@@ -342,7 +394,10 @@ export default function MediaPage() {
                     </div>
                 ) : media.length === 0 && !loading ? (
                     <div className="rounded-xl border border-white/5 bg-[#131D20] py-16 text-center">
-                        <Archive size={36} className="mx-auto text-gray-600" />
+                        <Archive
+                            size={36}
+                            className="mx-auto text-gray-600"
+                        />
 
                         <h3 className="mt-4 font-semibold">
                             No media found
@@ -380,7 +435,9 @@ export default function MediaPage() {
                                 </h3>
 
                                 <div className="mt-2 flex items-center gap-2 text-xs text-gray-500">
-                                    <span>{formatLabel(item.media_type)}</span>
+                                    <span>
+                                        {formatLabel(item.media_type)}
+                                    </span>
 
                                     <span>•</span>
 
@@ -390,13 +447,15 @@ export default function MediaPage() {
                                 </div>
 
                                 <p className="mt-4 line-clamp-3 flex-1 text-sm leading-relaxed text-gray-400">
-                                    {item.description || "No description available."}
+                                    {item.description ||
+                                        "No description available."}
                                 </p>
 
                                 <div className="mt-5 flex items-center justify-between border-t border-white/5 pt-4">
                                     <span className="text-xs text-gray-500">
                                         {collections.find(
-                                            (collection) => collection.id === item.collection_id
+                                            (collection) =>
+                                                collection.id === item.collection_id
                                         )?.name ?? "No Collection"}
                                     </span>
 
@@ -405,7 +464,9 @@ export default function MediaPage() {
                                             href={item.source_url}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            onClick={(event) => event.stopPropagation()}
+                                            onClick={(event) =>
+                                                event.stopPropagation()
+                                            }
                                             className="flex items-center gap-1 text-xs text-[#6FC3CE] hover:text-white"
                                         >
                                             Source
@@ -418,6 +479,7 @@ export default function MediaPage() {
                     </div>
                 )}
 
+                {/* Pagination */}
                 {totalPages > 1 && (
                     <div className="mt-8 flex flex-col items-center justify-between gap-4 sm:flex-row">
                         <p className="text-sm text-gray-500">
@@ -427,7 +489,11 @@ export default function MediaPage() {
 
                         <div className="flex flex-wrap items-center justify-center gap-2">
                             <button
-                                onClick={() => setPage((prev) => prev - 1)}
+                                onClick={() =>
+                                    updateFilters({
+                                        page: String(page - 1),
+                                    })
+                                }
                                 disabled={page === 1 || loading}
                                 className="rounded-lg border border-white/10 px-4 py-2 text-sm text-gray-300 transition hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-30"
                             >
@@ -440,7 +506,11 @@ export default function MediaPage() {
                             ).map((pageNumber) => (
                                 <button
                                     key={pageNumber}
-                                    onClick={() => setPage(pageNumber)}
+                                    onClick={() =>
+                                        updateFilters({
+                                            page: String(pageNumber),
+                                        })
+                                    }
                                     disabled={loading}
                                     className={`h-9 min-w-9 rounded-lg px-3 text-sm transition ${
                                         page === pageNumber
@@ -453,7 +523,11 @@ export default function MediaPage() {
                             ))}
 
                             <button
-                                onClick={() => setPage((prev) => prev + 1)}
+                                onClick={() =>
+                                    updateFilters({
+                                        page: String(page + 1),
+                                    })
+                                }
                                 disabled={page === totalPages || loading}
                                 className="rounded-lg border border-white/10 px-4 py-2 text-sm text-gray-300 transition hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-30"
                             >
@@ -464,6 +538,7 @@ export default function MediaPage() {
                 )}
             </section>
 
+            {/* Create Media Modal */}
             {showCreateModal && (
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4"
@@ -509,7 +584,10 @@ export default function MediaPage() {
                                     maxLength={200}
                                     value={formData.title}
                                     onChange={(event) =>
-                                        updateField("title", event.target.value)
+                                        updateField(
+                                            "title",
+                                            event.target.value
+                                        )
                                     }
                                     placeholder="Enter media title"
                                     className="w-full rounded-lg border border-white/10 bg-[#101719] px-4 py-3 text-sm outline-none focus:border-[#2B6771]"
@@ -631,7 +709,10 @@ export default function MediaPage() {
                                     maxLength={5000}
                                     value={formData.description ?? ""}
                                     onChange={(event) =>
-                                        updateField("description", event.target.value)
+                                        updateField(
+                                            "description",
+                                            event.target.value
+                                        )
                                     }
                                     placeholder="Describe the media..."
                                     className="w-full resize-none rounded-lg border border-white/10 bg-[#101719] px-4 py-3 text-sm outline-none focus:border-[#2B6771]"
@@ -647,7 +728,10 @@ export default function MediaPage() {
                                     type="url"
                                     value={formData.source_url ?? ""}
                                     onChange={(event) =>
-                                        updateField("source_url", event.target.value)
+                                        updateField(
+                                            "source_url",
+                                            event.target.value
+                                        )
                                     }
                                     placeholder="https://example.com"
                                     className="w-full rounded-lg border border-white/10 bg-[#101719] px-4 py-3 text-sm outline-none focus:border-[#2B6771]"
