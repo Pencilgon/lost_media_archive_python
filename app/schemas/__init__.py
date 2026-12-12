@@ -4,6 +4,7 @@ from .media import (
     MediaResponse,
     MediaType,
     RecoveryStatus,
+    MediaPageResponse
 )
 
 from .collection import (

@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy import select
+from sqlalchemy import select, func
+import math
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -11,6 +12,7 @@ from ..schemas import (
     MediaResponse,
     MediaType,
     RecoveryStatus,
+    MediaPageResponse
 )
 
 router = APIRouter(
@@ -58,12 +60,16 @@ def create_media(
 
 @router.get(
     "",
-    response_model=list[MediaResponse],
+    response_model=MediaPageResponse,
 )
 def get_media(
     search: str | None = Query(default=None),
     media_type: MediaType | None = Query(default=None),
     recovery_status: RecoveryStatus | None = Query(default=None),
+
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=12, ge=1, le=100),
+
     db: Session = Depends(get_db),
 ):
     statement = select(MediaEntry)
@@ -83,9 +89,30 @@ def get_media(
             MediaEntry.recovery_status == recovery_status
         )
 
-    statement = statement.order_by(MediaEntry.id)
+    count_statement = select(func.count()).select_from(
+        statement.order_by(None).subquery()
+    )
 
-    return list(db.scalars(statement).all())
+    total = db.scalar(count_statement) or 0
+
+    total_pages = math.ceil(total / page_size)
+
+    statement = (
+        statement
+        .order_by(MediaEntry.id)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    )
+
+    items = list(db.scalars(statement).all())
+
+    return {
+        "items": items,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": total_pages,
+    }
 
 
 @router.get(

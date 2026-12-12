@@ -35,6 +35,8 @@ const recoveryStatuses: RecoveryStatus[] = [
     "found",
 ];
 
+const PAGE_SIZE = 12;
+
 function formatLabel(value: string) {
     return value
         .split("_")
@@ -66,6 +68,11 @@ export default function MediaPage() {
     const [selectedType, setSelectedType] = useState("all");
     const [selectedStatus, setSelectedStatus] = useState("all");
 
+    const [page, setPage] = useState(1);
+    const [total, setTotal] = useState(0);
+
+    const totalPages = Math.ceil(total / PAGE_SIZE);
+
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [creating, setCreating] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
@@ -93,18 +100,26 @@ export default function MediaPage() {
 
             const data = await getMedia({
                 search: search.trim() || undefined,
-                media_type: selectedType === "all" ? undefined : selectedType,
+                media_type:
+                    selectedType === "all"
+                        ? undefined
+                        : selectedType as MediaType,
                 recovery_status:
-                    selectedStatus === "all" ? undefined : selectedStatus,
+                    selectedStatus === "all"
+                        ? undefined
+                        : selectedStatus as RecoveryStatus,
+                page,
+                page_size: PAGE_SIZE,
             });
 
-            setMedia(data);
+            setMedia(data.items);
+            setTotal(data.total);
         } catch {
             setError("Failed to load media archive. Please try again.");
         } finally {
             setLoading(false);
         }
-    }, [search, selectedType, selectedStatus]);
+    }, [search, selectedType, selectedStatus, page]);
 
     useEffect(() => {
         const timeout = setTimeout(() => {
@@ -166,11 +181,17 @@ export default function MediaPage() {
 
             await createMedia(payload);
 
-            await loadMedia();
-
             closeModal();
+
+            if (page === 1) {
+                await loadMedia();
+            } else {
+                setPage(1);
+            }
         } catch {
-            setFormError("Failed to create media entry. Please check your information.");
+            setFormError(
+                "Failed to create media entry. Please check your information."
+            );
         } finally {
             setCreating(false);
         }
@@ -178,7 +199,6 @@ export default function MediaPage() {
 
     return (
         <div className="space-y-8">
-            {/* Page heading */}
             <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                     <h1 className="text-2xl font-bold">
@@ -208,11 +228,10 @@ export default function MediaPage() {
                 )}
             </section>
 
-            {/* Statistics */}
             <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <div className="rounded-xl border border-white/5 bg-[#131D20] p-5">
                     <p className="text-sm text-gray-400">Total Entries</p>
-                    <p className="mt-2 text-2xl font-bold">{media.length}</p>
+                    <p className="mt-2 text-2xl font-bold">{total}</p>
                 </div>
 
                 <div className="rounded-xl border border-white/5 bg-[#131D20] p-5">
@@ -237,7 +256,6 @@ export default function MediaPage() {
                 </div>
             </section>
 
-            {/* Search and filters */}
             <section className="flex flex-col gap-4 rounded-xl border border-white/5 bg-[#131D20] p-5 lg:flex-row">
                 <div className="relative flex-1">
                     <Search
@@ -248,7 +266,10 @@ export default function MediaPage() {
                     <input
                         type="text"
                         value={search}
-                        onChange={(event) => setSearch(event.target.value)}
+                        onChange={(event) => {
+                            setSearch(event.target.value);
+                            setPage(1);
+                        }}
                         placeholder="Search media by title..."
                         className="w-full rounded-lg border border-white/10 bg-[#101719] py-3 pl-11 pr-4 text-sm outline-none transition placeholder:text-gray-600 focus:border-[#2B6771]"
                     />
@@ -256,7 +277,10 @@ export default function MediaPage() {
 
                 <select
                     value={selectedType}
-                    onChange={(event) => setSelectedType(event.target.value)}
+                    onChange={(event) => {
+                        setSelectedType(event.target.value);
+                        setPage(1);
+                    }}
                     className="rounded-lg border border-white/10 bg-[#101719] px-4 py-3 text-sm text-gray-300 outline-none focus:border-[#2B6771]"
                 >
                     <option value="all">All Types</option>
@@ -270,7 +294,10 @@ export default function MediaPage() {
 
                 <select
                     value={selectedStatus}
-                    onChange={(event) => setSelectedStatus(event.target.value)}
+                    onChange={(event) => {
+                        setSelectedStatus(event.target.value);
+                        setPage(1);
+                    }}
                     className="rounded-lg border border-white/10 bg-[#101719] px-4 py-3 text-sm text-gray-300 outline-none focus:border-[#2B6771]"
                 >
                     <option value="all">All Statuses</option>
@@ -283,7 +310,6 @@ export default function MediaPage() {
                 </select>
             </section>
 
-            {/* Results */}
             <section>
                 <div className="mb-5 flex items-center justify-between">
                     <h2 className="text-lg font-semibold">
@@ -298,7 +324,7 @@ export default function MediaPage() {
                         )}
 
                         <p className="text-sm text-gray-500">
-                            {media.length} results
+                            {total} results
                         </p>
                     </div>
                 </div>
@@ -379,6 +405,7 @@ export default function MediaPage() {
                                             href={item.source_url}
                                             target="_blank"
                                             rel="noopener noreferrer"
+                                            onClick={(event) => event.stopPropagation()}
                                             className="flex items-center gap-1 text-xs text-[#6FC3CE] hover:text-white"
                                         >
                                             Source
@@ -390,9 +417,53 @@ export default function MediaPage() {
                         ))}
                     </div>
                 )}
+
+                {totalPages > 1 && (
+                    <div className="mt-8 flex flex-col items-center justify-between gap-4 sm:flex-row">
+                        <p className="text-sm text-gray-500">
+                            Showing {(page - 1) * PAGE_SIZE + 1}-
+                            {Math.min(page * PAGE_SIZE, total)} of {total} entries
+                        </p>
+
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                            <button
+                                onClick={() => setPage((prev) => prev - 1)}
+                                disabled={page === 1 || loading}
+                                className="rounded-lg border border-white/10 px-4 py-2 text-sm text-gray-300 transition hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-30"
+                            >
+                                Previous
+                            </button>
+
+                            {Array.from(
+                                { length: totalPages },
+                                (_, index) => index + 1
+                            ).map((pageNumber) => (
+                                <button
+                                    key={pageNumber}
+                                    onClick={() => setPage(pageNumber)}
+                                    disabled={loading}
+                                    className={`h-9 min-w-9 rounded-lg px-3 text-sm transition ${
+                                        page === pageNumber
+                                            ? "bg-[#2B6771] text-white"
+                                            : "border border-white/10 text-gray-400 hover:bg-white/5"
+                                    }`}
+                                >
+                                    {pageNumber}
+                                </button>
+                            ))}
+
+                            <button
+                                onClick={() => setPage((prev) => prev + 1)}
+                                disabled={page === totalPages || loading}
+                                className="rounded-lg border border-white/10 px-4 py-2 text-sm text-gray-300 transition hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-30"
+                            >
+                                Next
+                            </button>
+                        </div>
+                    </div>
+                )}
             </section>
 
-            {/* Create Media Modal */}
             {showCreateModal && (
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4"

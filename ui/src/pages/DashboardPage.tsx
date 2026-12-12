@@ -15,7 +15,7 @@ import {
 import { getMedia } from "../api/media";
 import { getCollections } from "../api/collections";
 
-import type { Media } from "../types/media";
+import type { Media, MediaPage } from "../types/media";
 import type { Collection } from "../types/collections";
 
 function formatLabel(value: string) {
@@ -54,11 +54,11 @@ export default function DashboardPage() {
                 setError(null);
 
                 const [mediaData, collectionData] = await Promise.all([
-                    getMedia(),
+                    getMedia({ page: 1, page_size: 100 }),
                     getCollections(),
                 ]);
 
-                setMedia(mediaData);
+                setMedia(mediaData.items);
                 setCollections(collectionData);
             } catch {
                 setError("Failed to load dashboard data.");

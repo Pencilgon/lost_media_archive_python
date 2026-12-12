@@ -69,3 +69,10 @@ class MediaResponse(BaseModel):
     description: str | None
     source_url: str | None
     collection_id: int | None
+
+class MediaPageResponse(BaseModel):
+    items: list[MediaResponse]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int

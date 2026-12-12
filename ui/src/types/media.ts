@@ -46,4 +46,14 @@ export interface MediaFilters {
     search?: string;
     media_type?: MediaType;
     recovery_status?: RecoveryStatus;
+    page?: number;
+    page_size?: number;
+}
+
+export interface MediaPage {
+    items: Media[];
+    total: number;
+    page: number;
+    page_size: number;
+    total_pages: number;
 }
