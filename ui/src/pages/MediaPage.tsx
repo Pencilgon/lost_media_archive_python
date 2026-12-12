@@ -60,13 +60,10 @@ function getStatusColor(status: RecoveryStatus) {
 export default function MediaPage() {
     const { user } = useAuth();
 
-    // Read filters and pagination from URL
     const [searchParams, setSearchParams] = useSearchParams();
 
     const search = searchParams.get("search") ?? "";
-
     const selectedType = searchParams.get("media_type") ?? "all";
-
     const selectedStatus = searchParams.get("recovery_status") ?? "all";
 
     const page = Math.max(
@@ -77,7 +74,6 @@ export default function MediaPage() {
     const [media, setMedia] = useState<Media[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-
     const [total, setTotal] = useState(0);
 
     const totalPages = Math.ceil(total / PAGE_SIZE);
@@ -98,7 +94,6 @@ export default function MediaPage() {
         collection_id: null,
     });
 
-    // Update URL parameters without reloading the page
     function updateFilters(updates: Record<string, string>) {
         const params = new URLSearchParams(searchParams);
 
@@ -113,7 +108,6 @@ export default function MediaPage() {
         setSearchParams(params, { replace: true });
     }
 
-    // Load collections
     useEffect(() => {
         async function loadCollections() {
             try {
@@ -127,7 +121,6 @@ export default function MediaPage() {
         loadCollections();
     }, []);
 
-    // Load media from API
     const loadMedia = useCallback(async () => {
         try {
             setLoading(true);
@@ -135,17 +128,14 @@ export default function MediaPage() {
 
             const data = await getMedia({
                 search: search.trim() || undefined,
-
                 media_type:
                     selectedType === "all"
                         ? undefined
                         : selectedType as MediaType,
-
                 recovery_status:
                     selectedStatus === "all"
                         ? undefined
                         : selectedStatus as RecoveryStatus,
-
                 page,
                 page_size: PAGE_SIZE,
             });
@@ -159,7 +149,6 @@ export default function MediaPage() {
         }
     }, [search, selectedType, selectedStatus, page]);
 
-    // Debounce API requests when filters change
     useEffect(() => {
         const timeout = setTimeout(() => {
             loadMedia();
@@ -168,7 +157,6 @@ export default function MediaPage() {
         return () => clearTimeout(timeout);
     }, [loadMedia]);
 
-    // Update form fields
     function updateField<K extends keyof MediaCreate>(
         field: K,
         value: MediaCreate[K]
@@ -179,7 +167,6 @@ export default function MediaPage() {
         }));
     }
 
-    // Close and reset create modal
     function closeModal() {
         setShowCreateModal(false);
         setFormError(null);
@@ -195,7 +182,6 @@ export default function MediaPage() {
         });
     }
 
-    // Create media entry
     async function handleCreateMedia(
         event: React.FormEvent<HTMLFormElement>
     ) {
@@ -232,7 +218,6 @@ export default function MediaPage() {
 
     return (
         <div className="space-y-8">
-            {/* Header */}
             <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                     <h1 className="text-2xl font-bold">
@@ -262,7 +247,6 @@ export default function MediaPage() {
                 )}
             </section>
 
-            {/* Statistics */}
             <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <div className="rounded-xl border border-white/5 bg-[#131D20] p-5">
                     <p className="text-sm text-gray-400">Total Entries</p>
@@ -300,7 +284,6 @@ export default function MediaPage() {
                 </div>
             </section>
 
-            {/* Filters */}
             <section className="flex flex-col gap-4 rounded-xl border border-white/5 bg-[#131D20] p-5 lg:flex-row">
                 <div className="relative flex-1">
                     <Search
@@ -361,7 +344,6 @@ export default function MediaPage() {
                 </select>
             </section>
 
-            {/* Archive Entries */}
             <section>
                 <div className="mb-5 flex items-center justify-between">
                     <h2 className="text-lg font-semibold">
@@ -479,7 +461,6 @@ export default function MediaPage() {
                     </div>
                 )}
 
-                {/* Pagination */}
                 {totalPages > 1 && (
                     <div className="mt-8 flex flex-col items-center justify-between gap-4 sm:flex-row">
                         <p className="text-sm text-gray-500">
@@ -538,7 +519,6 @@ export default function MediaPage() {
                 )}
             </section>
 
-            {/* Create Media Modal */}
             {showCreateModal && (
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4"
